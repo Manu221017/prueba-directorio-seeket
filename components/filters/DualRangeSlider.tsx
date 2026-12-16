@@ -54,6 +54,9 @@ export default function DualRangeSlider({
           onChange={(e) => setLo(parseInt(e.target.value, 10))}
           className="pointer-events-none absolute inset-0 z-20 h-5 w-full appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-seeket-red-vibrant"
           aria-label="Presupuesto mínimo"
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuenow={lo}
         />
         <input
           type="range"
@@ -64,6 +67,9 @@ export default function DualRangeSlider({
           onChange={(e) => setHi(parseInt(e.target.value, 10))}
           className="pointer-events-none absolute inset-0 z-30 h-5 w-full appearance-none bg-transparent [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-seeket-red-vibrant"
           aria-label="Presupuesto máximo"
+          aria-valuemin={min}
+          aria-valuemax={max}
+          aria-valuenow={hi}
         />
       </div>
     </div>

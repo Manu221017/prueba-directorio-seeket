@@ -1,165 +1,242 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import AnimatedBubbles from '@/components/AnimatedBubbles';
 import FiltersPanel from '@/components/FiltersPanel';
-import {
-  DEFAULT_DIRECTORIO_FILTERS,
-  type DirectorioFilters,
-} from '@/lib/directorio-filters';
+import MobileFiltersDrawer from '@/components/MobileFiltersDrawer';
+import SortSelect from '@/components/SortSelect';
 import VideoFeed from '@/components/VideoFeed';
-import { PERFILES_MOCK } from '@/data/perfiles';
+import { useDirectorioState } from '@/lib/use-directorio-state';
+import { useRouter } from 'next/navigation';
+import { Search, SlidersHorizontal, Compass, Heart, Filter } from 'lucide-react';
 import type { PublicServiceEntry } from '@/lib/types';
-import { Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
-
-type Filters = DirectorioFilters;
-
-const MOCK_LOAD_DELAY_MS = 500;
-
-function applyClientSideFilters(services: PublicServiceEntry[], filters: Filters): PublicServiceEntry[] {
-  let filtered = services;
-
-  if (filters.countryCodes.length > 0) {
-    filtered = filtered.filter(
-      (s) => s.country != null && filters.countryCodes.includes(s.country),
-    );
-  }
-
-  if (filters.profileTier.length > 0) {
-    filtered = filtered.filter((s) => filters.profileTier.includes(s.tier_level));
-  }
-
-  if (filters.serviceLevel.length > 0) {
-    filtered = filtered.filter((s) => filters.serviceLevel.includes(s.active_service_level));
-  }
-
-  if (filters.talentType && filters.talentType !== 'both') {
-    filtered = filtered.filter((s) =>
-      filters.talentType === 'agency' ? s.is_agency : !s.is_agency,
-    );
-  }
-
-  if (filters.category.length > 0) {
-    filtered = filtered.filter((s) =>
-      s.macro_category_name ? filters.category.includes(s.macro_category_name) : false,
-    );
-  }
-
-  if (filters.microCategory.length > 0) {
-    filtered = filtered.filter(
-      (s) => s.micro_category_name != null && filters.microCategory.includes(s.micro_category_name),
-    );
-  }
-
-  if (filters.languages.length > 0) {
-    filtered = filtered.filter((s) =>
-      s.languages.some((l) =>
-        filters.languages.some(
-          (sel) => l.idioma?.trim().toLowerCase() === sel.trim().toLowerCase(),
-        ),
-      ),
-    );
-  }
-
-  if (filters.budgetType) {
-    filtered = filtered.filter((s) => {
-      if (s.precio_inicial_num == null) return false;
-      return (
-        s.precio_inicial_num >= filters.budgetRange[0] &&
-        s.precio_inicial_num <= filters.budgetRange[1]
-      );
-    });
-  }
-
-  return filtered;
-}
 
 function DirectorioLoading() {
   return (
-    <div className="flex h-[calc(100svh-3.5rem)] min-h-0 items-center justify-center">
-      <div className="text-center">
-        <Sparkles className="mx-auto mb-4 h-12 w-12 animate-pulse text-seeket-orange" />
-        <p className="text-white/70">Cargando directorio...</p>
+    <div className="relative h-[calc(100svh-3.5rem)] min-h-0 overflow-hidden">
+      <main className="relative z-10 flex h-full min-h-0 flex-col gap-3 px-3 pb-3 pt-3 sm:px-4 lg:flex-row lg:gap-4 lg:px-5">
+        <section className="shrink-0 animate-pulse rounded-lg border border-white/[0.12] bg-black/[0.38] p-2.5 lg:hidden">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <div className="space-y-2">
+              <div className="h-7 w-28 rounded bg-white/[0.08]" />
+              <div className="h-3 w-20 rounded bg-white/[0.05]" />
+            </div>
+            <div className="flex gap-1.5">
+              <div className="h-10 w-10 rounded-lg bg-white/[0.06]" />
+              <div className="h-10 w-10 rounded-lg bg-white/[0.06]" />
+            </div>
+          </div>
+          <div className="h-10 w-full rounded-lg bg-white/[0.07]" />
+        </section>
+
+        <aside className="hidden min-h-0 lg:flex lg:w-[16rem] lg:shrink-0 lg:flex-col lg:gap-3 xl:w-[18rem]">
+          <div className="animate-pulse rounded-lg border border-white/[0.12] bg-black/[0.36] p-3">
+            <div className="h-8 w-36 rounded bg-white/[0.08]" />
+            <div className="mt-2 h-8 w-full rounded-lg bg-white/[0.06]" />
+            <div className="mt-3 h-3 w-28 rounded bg-white/[0.05]" />
+          </div>
+          <div className="animate-pulse rounded-lg border border-white/[0.12] bg-black/[0.36] p-3">
+            <div className="h-8 w-full rounded-lg bg-white/[0.06]" />
+            <div className="mt-2 h-8 w-full rounded-lg bg-white/[0.06]" />
+          </div>
+          <div className="min-h-0 flex-1 animate-pulse rounded-lg border border-white/[0.12] bg-black/[0.36] p-3">
+            <div className="h-6 w-20 rounded bg-white/[0.08]" />
+            <div className="mt-3 space-y-2">
+              <div className="h-14 w-full rounded-lg bg-white/[0.05]" />
+              <div className="h-10 w-full rounded-lg bg-white/[0.05]" />
+              <div className="h-10 w-full rounded-lg bg-white/[0.05]" />
+              <div className="h-10 w-full rounded-lg bg-white/[0.05]" />
+            </div>
+          </div>
+        </aside>
+
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-white/10 bg-black/[0.24]">
+          <div className="flex h-full flex-col items-center justify-center gap-3 px-3 py-12 md:flex-row md:gap-4 lg:gap-6">
+            <div className="aspect-[4/5] w-full max-w-[16.5rem] shrink-0 animate-pulse rounded-lg border border-white/[0.1] bg-white/[0.05] sm:max-w-[20rem] md:aspect-[9/16] md:h-full md:w-auto md:max-h-[min(38rem,calc(100svh-9.5rem))]" />
+            <div className="flex w-full max-w-[29rem] shrink-0 animate-pulse flex-col gap-2 md:h-full md:max-h-[min(38rem,calc(100svh-9.5rem))] md:w-auto md:aspect-[9/16]">
+              <div className="h-20 rounded-lg border border-white/[0.1] bg-white/[0.05]" />
+              <div className="min-h-[12rem] flex-1 rounded-lg border border-white/[0.1] bg-white/[0.04]" />
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function EmptyResults({
+  kind,
+  onClear,
+  onShowAll,
+}: {
+  kind: 'no-favorites' | 'favorites-filtered' | 'no-match';
+  onClear: () => void;
+  onShowAll: () => void;
+}) {
+  if (kind === 'no-favorites') {
+    return (
+      <div className="flex h-full items-center justify-center px-4">
+        <div className="max-w-xs text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-seeket-red-vibrant/30 bg-seeket-red-vibrant/[0.12]">
+            <Heart className="h-6 w-6 text-seeket-red-vibrant" strokeWidth={1.5} />
+          </div>
+          <p className="brand-display title-gradient text-3xl leading-none">Sin favoritos</p>
+          <p className="mt-2 text-sm text-white/[0.55]">
+            Todavía no marcaste ninguno. Tocá el corazón en una ficha para guardarlo acá.
+          </p>
+          <button
+            type="button"
+            onClick={onShowAll}
+            className="mt-4 rounded-lg border border-seeket-orange/35 bg-seeket-orange/[0.12] px-4 py-2 text-xs font-semibold text-seeket-orange transition-colors hover:bg-seeket-orange/[0.2] focus:outline-none focus-visible:ring-2 focus-visible:ring-seeket-orange/45"
+          >
+            Ver todos los perfiles
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (kind === 'favorites-filtered') {
+    return (
+      <div className="flex h-full items-center justify-center px-4">
+        <div className="max-w-xs text-center">
+          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.05]">
+            <Filter className="h-6 w-6 text-seeket-orange" strokeWidth={1.5} />
+          </div>
+          <p className="brand-display title-gradient text-3xl leading-none">Nada acá</p>
+          <p className="mt-2 text-sm text-white/[0.55]">
+            Tus favoritos no coinciden con la búsqueda o los filtros activos.
+          </p>
+          <button
+            type="button"
+            onClick={onClear}
+            className="mt-4 rounded-lg border border-seeket-orange/35 bg-seeket-orange/[0.12] px-4 py-2 text-xs font-semibold text-seeket-orange transition-colors hover:bg-seeket-orange/[0.2] focus:outline-none focus-visible:ring-2 focus-visible:ring-seeket-orange/45"
+          >
+            Limpiar búsqueda y filtros
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex h-full items-center justify-center px-4">
+      <div className="max-w-xs text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-xl border border-white/[0.12] bg-white/[0.05]">
+          <Compass className="h-6 w-6 text-seeket-orange" strokeWidth={1.5} />
+        </div>
+        <p className="brand-display title-gradient text-3xl leading-none">Sin match</p>
+        <p className="mt-2 text-sm text-white/[0.55]">
+          Probá ajustar la búsqueda o limpiar algún filtro.
+        </p>
+        <button
+          type="button"
+          onClick={onClear}
+          className="mt-4 rounded-lg border border-seeket-orange/35 bg-seeket-orange/[0.12] px-4 py-2 text-xs font-semibold text-seeket-orange transition-colors hover:bg-seeket-orange/[0.2] focus:outline-none focus-visible:ring-2 focus-visible:ring-seeket-orange/45"
+        >
+          Limpiar búsqueda y filtros
+        </button>
       </div>
     </div>
   );
 }
 
 export default function DirectorioPage() {
-  const [services, setServices] = useState<PublicServiceEntry[]>([]);
-  const [filteredServices, setFilteredServices] = useState<PublicServiceEntry[]>([]);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [filters, setFilters] = useState<Filters>({ ...DEFAULT_DIRECTORIO_FILTERS });
-  const [loading, setLoading] = useState(true);
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const {
+    services,
+    filteredServices,
+    searchQuery,
+    setSearchQuery,
+    filters,
+    setFilters,
+    sort,
+    setSort,
+    favoritesOnly,
+    setFavoritesOnly,
+    loading,
+    mobileFiltersOpen,
+    setMobileFiltersOpen,
+    toggleFavorite,
+    isFavorite,
+    reduceMotion,
+    activeFilterCount,
+    canClearFilters,
+    clearAllFilters,
+    emptyKind,
+    resultsKey,
+    mobileFiltersButtonRef,
+    drawerRef,
+  } = useDirectorioState();
 
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setServices(PERFILES_MOCK);
-      setFilteredServices(PERFILES_MOCK);
-      setLoading(false);
-    }, MOCK_LOAD_DELAY_MS);
-    return () => clearTimeout(t);
-  }, []);
+  const router = useRouter();
 
-  const applyFilters = useCallback(() => {
-    const qLower = searchQuery.trim().toLowerCase();
-    let filtered = [...services];
-    if (qLower) {
-      filtered = filtered.filter(s =>
-        (s.display_name ?? '').toLowerCase().includes(qLower) ||
-        s.service_title.toLowerCase().includes(qLower)
-      );
-    }
-    filtered = applyClientSideFilters(filtered, filters);
-    setFilteredServices(filtered);
-  }, [services, searchQuery, filters]);
-
-  useEffect(() => {
-    applyFilters();
-  }, [applyFilters]);
-
-  useEffect(() => {
-    if (!mobileFiltersOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [mobileFiltersOpen]);
-
-  const resultsKey = useMemo(
-    () => `${searchQuery.trim()}::${JSON.stringify(filters)}`,
-    [searchQuery, filters],
+  const handleViewService = useCallback(
+    (service: PublicServiceEntry) => {
+      router.push(`/servicio/${service.service_id}`);
+    },
+    [router],
   );
 
-  const handleViewStrategy = useCallback((_service: PublicServiceEntry) => {}, []);
-  const handleViewProfile = useCallback((_profileId: string) => {}, []);
+  const handleViewProfile = useCallback(
+    (profileId: string) => {
+      router.push(`/perfil/${profileId}`);
+    },
+    [router],
+  );
 
-  if (loading) {
-    return <DirectorioLoading />;
-  }
+  if (loading) return <DirectorioLoading />;
 
   return (
     <div className="relative h-[calc(100svh-3.5rem)] min-h-0 overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute inset-0 z-0">
+        <div className="ambient-glow -left-32 top-1/4 h-[26rem] w-[26rem] bg-seeket-red-vibrant/[0.13]" />
+        <div className="ambient-glow -right-24 bottom-0 h-[22rem] w-[22rem] bg-seeket-orange/[0.11]" />
+      </div>
       <AnimatedBubbles />
-      <main className="relative z-10 flex h-full min-h-0 flex-col gap-3 px-3 pb-3 pt-3 sm:px-4 sm:pb-4 lg:flex-row lg:gap-4 lg:px-5">
+      <main className="relative z-10 flex h-full min-h-0 flex-col gap-3 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-[calc(0.75rem+env(safe-area-inset-top))] sm:px-4 sm:pb-4 lg:flex-row lg:gap-4 lg:px-5">
         <section className="shrink-0 rounded-lg border border-white/[0.12] bg-black/[0.38] p-2.5 shadow-2xl shadow-black/25 backdrop-blur-xl lg:hidden">
           <div className="mb-2 flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <p className="brand-display text-2xl leading-none text-white">Directorio</p>
+              <p className="brand-display title-gradient text-2xl leading-none">Directorio</p>
               <p className="mt-0.5 text-xs text-white/[0.55]">
                 {filteredServices.length} de {services.length} perfiles
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setMobileFiltersOpen(true)}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-seeket-orange/35 bg-seeket-orange/[0.12] text-seeket-orange transition-colors hover:bg-seeket-orange/[0.18] focus:outline-none focus-visible:ring-2 focus-visible:ring-seeket-orange/45"
-              aria-label="Abrir filtros"
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setFavoritesOnly((v) => !v)}
+                aria-pressed={favoritesOnly}
+                aria-label={favoritesOnly ? 'Ver todos' : 'Ver solo favoritos'}
+                className={`flex h-10 w-10 items-center justify-center rounded-lg border transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-seeket-orange/45 ${
+                  favoritesOnly
+                    ? 'border-seeket-red-vibrant/50 bg-seeket-red-vibrant/[0.18] text-seeket-red-vibrant'
+                    : 'border-white/[0.12] bg-white/[0.06] text-white/70 hover:bg-white/[0.1]'
+                }`}
+              >
+                <Heart className={`h-4 w-4 ${favoritesOnly ? 'fill-current' : ''}`} />
+              </button>
+              <button
+                ref={mobileFiltersButtonRef}
+                type="button"
+                onClick={() => setMobileFiltersOpen(true)}
+                aria-expanded={mobileFiltersOpen}
+                aria-controls="mobile-filters-drawer"
+                aria-label={
+                  activeFilterCount > 0
+                    ? `Abrir filtros (${activeFilterCount} activos)`
+                    : 'Abrir filtros'
+                }
+                className="relative flex h-10 w-10 items-center justify-center rounded-lg border border-seeket-orange/35 bg-seeket-orange/[0.12] text-seeket-orange transition-colors hover:bg-seeket-orange/[0.18] focus:outline-none focus-visible:ring-2 focus-visible:ring-seeket-orange/45"
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                {activeFilterCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-seeket-orange px-1 text-[10px] font-bold leading-none text-black">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
           <label className="sr-only" htmlFor="mobile-search">Buscar por nombre o servicio</label>
           <div className="relative">
@@ -175,11 +252,11 @@ export default function DirectorioPage() {
           </div>
         </section>
 
-        <aside className="hidden min-h-0 lg:flex lg:w-[17rem] lg:shrink-0 lg:flex-col lg:gap-3 xl:w-[18rem]">
+        <aside className="hidden min-h-0 lg:flex lg:w-[16rem] lg:shrink-0 lg:flex-col lg:gap-3 xl:w-[18rem] 2xl:w-[20rem]">
           <div className="flex shrink-0 flex-col rounded-lg border border-white/[0.12] bg-black/[0.36] p-3 shadow-2xl shadow-black/20 backdrop-blur-xl">
-            <p className="brand-display text-3xl leading-none text-white">Directorio</p>
+            <p className="brand-display title-gradient text-3xl leading-none">Directorio</p>
             <p className="mt-1 text-xs leading-snug text-white/[0.55]">
-              Proveedores listos para crecer con marcas que buscan criterio, ejecucion y resultados.
+              Proveedores listos para crecer con marcas que buscan criterio, ejecución y resultados.
             </p>
             <div className="my-3 h-px bg-gradient-to-r from-seeket-red-vibrant/[0.55] via-seeket-orange/35 to-transparent" />
             <label className="mb-1.5 block text-xs font-semibold text-white/75">Buscar por nombre</label>
@@ -197,6 +274,34 @@ export default function DirectorioPage() {
               {filteredServices.length} resultados visibles
             </p>
           </div>
+          <div className="flex shrink-0 flex-col gap-2 rounded-lg border border-white/[0.12] bg-black/[0.36] p-3 shadow-2xl shadow-black/20 backdrop-blur-xl">
+            <label className="block text-xs font-semibold text-white/75">Ordenar por</label>
+            <SortSelect sort={sort} onSortChange={setSort} />
+            <button
+              type="button"
+              onClick={() => setFavoritesOnly((v) => !v)}
+              aria-pressed={favoritesOnly}
+              className={`flex items-center justify-center gap-2 rounded-lg border px-2 py-2 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-seeket-orange/45 ${
+                favoritesOnly
+                  ? 'border-seeket-red-vibrant/50 bg-seeket-red-vibrant/[0.18] text-seeket-red-vibrant'
+                  : 'border-white/[0.12] bg-white/[0.06] text-white/70 hover:bg-white/[0.1]'
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${favoritesOnly ? 'fill-current' : ''}`} />
+              {favoritesOnly ? 'Viendo favoritos' : 'Solo favoritos'}
+            </button>
+            {canClearFilters && (
+              <button
+                type="button"
+                onClick={clearAllFilters}
+                className="text-[11px] font-medium text-white/45 underline-offset-2 hover:text-white/75 hover:underline"
+              >
+                {activeFilterCount > 0
+                  ? `Limpiar ${activeFilterCount} filtro${activeFilterCount > 1 ? 's' : ''}`
+                  : 'Limpiar búsqueda y orden'}
+              </button>
+            )}
+          </div>
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg shadow-lg shadow-black/25">
             <FiltersPanel filters={filters} onFiltersChange={setFilters} />
           </div>
@@ -204,52 +309,44 @@ export default function DirectorioPage() {
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-white/10 bg-black/[0.24] shadow-2xl shadow-black/30 backdrop-blur-[2px]">
           {filteredServices.length === 0 ? (
-            <div className="flex h-full items-center justify-center">
-              <div className="max-w-xs text-center">
-                <p className="brand-display text-3xl leading-none text-white">Sin match</p>
-                <p className="mt-2 text-sm text-white/[0.55]">Prueba ajustar la busqueda o limpiar algun filtro.</p>
-              </div>
-            </div>
+            <EmptyResults
+              kind={emptyKind}
+              onClear={clearAllFilters}
+              onShowAll={() => setFavoritesOnly(false)}
+            />
           ) : (
             <VideoFeed
               services={filteredServices}
-              onViewStrategy={handleViewStrategy}
+              onViewStrategy={handleViewService}
               onViewProfile={handleViewProfile}
               resultsKey={resultsKey}
+              isFavorite={isFavorite}
+              onToggleFavorite={toggleFavorite}
             />
           )}
         </div>
       </main>
 
-      {mobileFiltersOpen && (
-        <div className="fixed inset-0 z-[120] lg:hidden">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/[0.68] backdrop-blur-sm"
-            aria-label="Cerrar filtros"
-            onClick={() => setMobileFiltersOpen(false)}
-          />
-          <div className="absolute inset-x-2 bottom-2 flex max-h-[82svh] min-h-0 flex-col overflow-hidden rounded-lg border border-white/[0.14] bg-[#080706]/[0.96] shadow-2xl shadow-black/70">
-            <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-3 py-3">
-              <div>
-                <p className="brand-display text-2xl leading-none text-white">Afinar busqueda</p>
-                <p className="mt-0.5 text-xs text-white/50">Filtros y presupuesto.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMobileFiltersOpen(false)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.12] bg-white/[0.06] text-white/80 transition-colors hover:bg-white/[0.1] focus:outline-none focus-visible:ring-2 focus-visible:ring-seeket-orange/45"
-                aria-label="Cerrar filtros"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-hidden">
-              <FiltersPanel filters={filters} onFiltersChange={setFilters} />
-            </div>
-          </div>
-        </div>
-      )}
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {filteredServices.length === 0
+          ? 'Sin resultados con los filtros actuales'
+          : `${filteredServices.length} resultado${filteredServices.length === 1 ? '' : 's'} visibles`}
+      </p>
+
+      <MobileFiltersDrawer
+        filters={filters}
+        setFilters={setFilters}
+        sort={sort}
+        setSort={setSort}
+        mobileFiltersOpen={mobileFiltersOpen}
+        setMobileFiltersOpen={setMobileFiltersOpen}
+        activeFilterCount={activeFilterCount}
+        clearAllFilters={clearAllFilters}
+        filteredServicesLength={filteredServices.length}
+        canClearFilters={canClearFilters}
+        reduceMotion={Boolean(reduceMotion)}
+        drawerRef={drawerRef}
+      />
     </div>
   );
 }

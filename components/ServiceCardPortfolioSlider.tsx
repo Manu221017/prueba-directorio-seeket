@@ -6,7 +6,6 @@ import { DirectorioPortfolioProject } from '@/lib/types';
 
 interface ServiceCardPortfolioSliderProps {
   projects: DirectorioPortfolioProject[];
-  /** Vista compacta para la ficha 9:16 del directorio (menos altura). */
   compact?: boolean;
 }
 

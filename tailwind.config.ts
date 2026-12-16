@@ -15,7 +15,9 @@ const config: Config = {
         "seeket-orange": "#ffac31",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["var(--font-body)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Impact", "sans-serif"],
+        serif: ["var(--font-serif)", "Georgia", "serif"],
       },
       backdropBlur: {
         xs: "2px",

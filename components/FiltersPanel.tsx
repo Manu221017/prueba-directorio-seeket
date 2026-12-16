@@ -22,7 +22,6 @@ interface FiltersPanelProps {
   filters: DirectorioFilters;
   onFiltersChange: (filters: DirectorioFilters) => void;
 }
-
 type WizardId =
   | 'profileTier'
   | 'serviceLevel'
@@ -42,7 +41,6 @@ function toggleInList<T>(list: T[], item: T, checked: boolean): T[] {
   if (checked) return list.includes(item) ? list : [...list, item];
   return list.filter((x) => x !== item);
 }
-
 export default function FiltersPanel({ filters, onFiltersChange }: FiltersPanelProps) {
   const [openWizard, setOpenWizard] = useState<WizardId>(null);
   const [locationSearch, setLocationSearch] = useState('');
@@ -100,7 +98,6 @@ export default function FiltersPanel({ filters, onFiltersChange }: FiltersPanelP
       return m.name.toLowerCase().includes(q);
     });
   }, [micros, selectedMacroIds, categorySearch]);
-
   const filteredCountries = useMemo(() => {
     const q = locationSearch.trim().toLowerCase();
     return REGION_GROUPS.map((region) => ({
@@ -148,7 +145,9 @@ export default function FiltersPanel({ filters, onFiltersChange }: FiltersPanelP
   }, [filters.category, filters.microCategory]);
 
   const talentSummary =
-    TALENT_TYPE_OPTIONS.find((t) => t.id === filters.talentType)?.label ?? 'Cualquiera';
+    filters.talentType == null
+      ? 'Freelancer y agencia'
+      : (TALENT_TYPE_OPTIONS.find((t) => t.id === filters.talentType)?.label ?? 'Cualquiera');
 
   const budgetSummary = !filters.budgetType
     ? 'Sin filtro'
@@ -172,25 +171,23 @@ export default function FiltersPanel({ filters, onFiltersChange }: FiltersPanelP
   );
 
   const searchField = (value: string, onChange: (v: string) => void, placeholder: string) => (
-    <div className="relative shrink-0 border-b border-white/[0.1] px-3 py-2">
-      <Search className="pointer-events-none absolute left-5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40" />
+    <div className="group relative shrink-0 border-b border-white/[0.1] px-3 py-2">
+      <Search className="pointer-events-none absolute left-5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/40 transition-colors group-focus-within:text-seeket-orange" />
       <input
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-white/[0.12] bg-white/[0.06] py-1.5 pl-8 pr-2 text-[11px] text-white placeholder:text-white/35 focus:border-seeket-orange/35 focus:outline-none"
+        className="w-full rounded-lg border border-white/[0.12] bg-white/[0.06] py-1.5 pl-8 pr-2 text-[11px] text-white placeholder:text-white/35 transition-all focus:border-seeket-orange/40 focus:bg-white/[0.09] focus:shadow-[0_0_0_3px_rgba(255,122,0,0.12)] focus:outline-none"
       />
     </div>
   );
-
   return (
     <GlassCard className="flex h-full min-h-0 w-full flex-col overflow-hidden rounded-lg p-0">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden px-3 py-3 sm:px-3.5 sm:py-3.5">
         <h2 className="brand-display mb-3 shrink-0 text-2xl leading-none text-white">Filtros</h2>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
-          {/* Presupuesto — compacto inline (sin wizard) */}
+        <div className="custom-scrollbar flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain pr-0.5">
           <div className="shrink-0 rounded-lg border border-white/[0.1] bg-black/[0.22] px-2.5 py-2">
             <p className="text-[10px] font-semibold uppercase text-white/[0.55]">Presupuesto</p>
             <p className="mt-0.5 truncate text-[11px] font-medium text-white/[0.88]">{budgetSummary}</p>
@@ -347,28 +344,26 @@ export default function FiltersPanel({ filters, onFiltersChange }: FiltersPanelP
           >
             {wizardPanelHeader('Tipo de talento')}
             <div className="px-3 py-2">
-              {TALENT_TYPE_OPTIONS.map((type) => (
-                <label
-                  key={type.id}
-                  className="flex cursor-pointer items-start gap-2 py-1.5 text-xs text-white/80 hover:text-seeket-orange"
-                >
-                  <input
-                    type="radio"
-                    name="talentType"
-                    checked={filters.talentType === type.id}
-                    onChange={() => updateFilter('talentType', type.id)}
-                    className="mt-0.5 h-3.5 w-3.5 shrink-0 border-white/[0.25] bg-white/[0.1] text-seeket-orange focus:ring-seeket-orange focus:ring-offset-0"
-                  />
-                  <span>{type.label}</span>
-                </label>
-              ))}
-              <button
-                type="button"
-                onClick={() => updateFilter('talentType', null)}
-                className="mt-2 text-[10px] font-medium text-white/45 underline-offset-2 hover:text-white/70 hover:underline"
-              >
-                Limpiar
-              </button>
+              {TALENT_TYPE_OPTIONS.map((type) => {
+                const value = type.id === 'both' ? null : type.id;
+                const checked =
+                  type.id === 'both' ? filters.talentType == null : filters.talentType === type.id;
+                return (
+                  <label
+                    key={type.id}
+                    className="flex cursor-pointer items-start gap-2 py-1.5 text-xs text-white/80 hover:text-seeket-orange"
+                  >
+                    <input
+                      type="radio"
+                      name="talentType"
+                      checked={checked}
+                      onChange={() => updateFilter('talentType', value)}
+                      className="mt-0.5 h-3.5 w-3.5 shrink-0 border-white/[0.25] bg-white/[0.1] text-seeket-orange focus:ring-seeket-orange focus:ring-offset-0"
+                    />
+                    <span>{type.label}</span>
+                  </label>
+                );
+              })}
             </div>
           </FilterMiniWizard>
 

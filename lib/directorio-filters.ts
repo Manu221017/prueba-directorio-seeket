@@ -59,6 +59,8 @@ export const FILTER_LANGUAGE_OPTIONS = IDIOMAS.filter((lang) => lang !== 'Otro')
 const EXTRA_COUNTRY_CODES: { code: string; name: string }[] = [
   { code: 'US', name: 'Estados Unidos' },
   { code: 'CA', name: 'Canadá' },
+  { code: 'GY', name: 'Guyana' },
+  { code: 'SR', name: 'Surinam' },
 ];
 
 export const REGION_GROUPS: { id: string; label: string; codes: string[] }[] = [

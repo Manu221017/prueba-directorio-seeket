@@ -2,6 +2,8 @@
 
 export type TierLevel = 'ascenso' | 'verificado' | 'premium';
 
+export type PricingScheme = Record<string, string | number | boolean | null> | null;
+
 /** Proyecto de portafolio resumido para la tarjeta del directorio. */
 export interface DirectorioPortfolioProject {
   id: string;
@@ -17,7 +19,7 @@ export interface PublicServiceEntry {
   video_portfolio: string | null;
   search_tags: string[];
   service_markets: string[];
-  pricing_scheme: Record<string, unknown> | null;
+  pricing_scheme: PricingScheme | null;
   published_at: string;
   profile_id: string;
   display_name: string | null;
